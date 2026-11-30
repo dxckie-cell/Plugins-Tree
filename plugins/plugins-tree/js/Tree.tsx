@@ -2,7 +2,7 @@ import * as components from '@valenced/components'
 import { Design } from '@valenced/discord/design'
 import { getPluginContributorName } from '@valenced/plugins/utils'
 import { useEffect, useRef, useState } from 'react'
-import { View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { type Entry, groupByDev } from './group'
 import { state } from './state'
 import type { PluginApi } from '@valenced/plugins/types'
@@ -46,7 +46,7 @@ export default function Tree() {
 			<View style={{ height: 0, overflow: 'hidden' }}>
 				<pluginSettings.PluginsPage match={collect} />
 			</View>
-			<View style={{ flex: 1 }}>
+			<ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
 				<Stack spacing={24}>
 					{tree.length === 0 && (
 						<TableRowGroup>
@@ -67,7 +67,7 @@ export default function Tree() {
 						</TableRowGroup>
 					))}
 				</Stack>
-			</View>
+			</ScrollView>
 		</Page>
 	)
 }
