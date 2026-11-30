@@ -20,14 +20,14 @@ export default function Tree() {
 	const { pluginSettings } = state
 	const found = useRef(new Map<string, Omit<Entry, 'repo'>>())
 	const [repoNames, setRepoNames] = useState<Map<string, string>>()
-	const [failed, setFailed] = useState(false)
+	const [failed, setFailed] = useState<string>()
 	const [, rerender] = useState(0)
 
 	// `match` runs during render, so the list is ready right after mount; the timer covers late runs.
 	useEffect(() => {
 		rerender(1)
 		const timer = setTimeout(() => rerender(2), 500)
-		loadRepoNames().then(setRepoNames, () => setFailed(true))
+		loadRepoNames().then(setRepoNames, e => setFailed(String(e?.message ?? e)))
 		return () => clearTimeout(timer)
 	}, [])
 
@@ -55,7 +55,7 @@ export default function Tree() {
 						<TableRowGroup>
 							<TableRow
 								label="Couldn't read repositories"
-								subLabel="Plugins are listed under Sideloaded."
+								subLabel={`${failed} (plugins are listed under Sideloaded)`}
 							/>
 						</TableRowGroup>
 					)}
