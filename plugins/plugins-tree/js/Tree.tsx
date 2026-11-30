@@ -1,9 +1,9 @@
 import * as components from '@valenced/components'
 import { Design } from '@valenced/discord/design'
-import { getPluginContributorName } from '@valenced/plugins/utils'
 import { useEffect, useRef, useState } from 'react'
 import { ScrollView, View } from 'react-native'
-import { type Entry, groupByDev } from './group'
+import { type Entry, SIDELOADED, groupByRepo } from './group'
+import { loadRepoNames } from './native'
 import { state } from './state'
 import type { PluginApi } from '@valenced/plugins/types'
 
@@ -18,28 +18,31 @@ export default function Tree() {
 	const { Page } = components
 	const { Stack, TableRow, TableRowGroup } = Design
 	const { pluginSettings } = state
-	const found = useRef(new Map<string, Entry>())
+	const found = useRef(new Map<string, Omit<Entry, 'repo'>>())
+	const [repoNames, setRepoNames] = useState<Map<string, string>>()
+	const [failed, setFailed] = useState(false)
 	const [, rerender] = useState(0)
 
 	// `match` runs during render, so the list is ready right after mount; the timer covers late runs.
 	useEffect(() => {
 		rerender(1)
 		const timer = setTimeout(() => rerender(2), 500)
+		loadRepoNames().then(setRepoNames, () => setFailed(true))
 		return () => clearTimeout(timer)
 	}, [])
 
 	if (!pluginSettings) return null
 
-	const collect: Match = ({ id, name, description, author }) => {
-		found.current.set(id, {
-			id,
-			name,
-			description,
-			dev: getPluginContributorName(author),
-		})
+	const collect: Match = ({ id, name, description }) => {
+		found.current.set(id, { id, name, description })
 		return false
 	}
-	const tree = groupByDev([...found.current.values()])
+	const tree = groupByRepo(
+		[...found.current.values()].map(plugin => ({
+			...plugin,
+			repo: repoNames?.get(plugin.id) ?? SIDELOADED,
+		})),
+	)
 
 	return (
 		<Page>
@@ -48,13 +51,21 @@ export default function Tree() {
 			</View>
 			<ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
 				<Stack spacing={24}>
+					{failed && (
+						<TableRowGroup>
+							<TableRow
+								label="Couldn't read repositories"
+								subLabel="Plugins are listed under Sideloaded."
+							/>
+						</TableRowGroup>
+					)}
 					{tree.length === 0 && (
 						<TableRowGroup>
 							<TableRow label="No plugins found" />
 						</TableRowGroup>
 					)}
-					{tree.map(([dev, plugins]) => (
-						<TableRowGroup key={dev} title={`${dev} (${plugins.length})`}>
+					{tree.map(([repo, plugins]) => (
+						<TableRowGroup key={repo} title={`${repo} (${plugins.length})`}>
 							{plugins.map(plugin => (
 								<TableRow
 									key={plugin.id}
