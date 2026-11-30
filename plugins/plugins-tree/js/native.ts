@@ -11,17 +11,22 @@ declare module '@valenced/modules/native' {
 	}
 }
 
+// The bridge may hand back JSON text instead of the typed value.
+const parsed = <T>(value: T | string): T =>
+	typeof value === 'string' ? JSON.parse(value) : value
+
 /**
  * Plugin ID to the repo that lists it.
  * shortcut: a plugin listed by two repos goes to the first, upgrade if Valenced exposes the real install source.
  */
 export async function loadRepoNames() {
-	const repos = (await callNativeMethod('valenced.plugins.repos.list', [])).filter(
+	const repos = parsed(await callNativeMethod('valenced.plugins.repos.list', [])).filter(
 		repo => repo.enabled,
 	)
 	const lists = await Promise.all(
 		repos.map(repo =>
-			callNativeMethod('valenced.plugins.repos.listPlugins', [repo.url]).catch(
+			callNativeMethod('valenced.plugins.repos.listPlugins', [repo.url]).then(
+				parsed,
 				() => [],
 			),
 		),
