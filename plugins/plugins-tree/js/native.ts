@@ -1,5 +1,5 @@
 import { callNativeMethod } from '@valenced/modules/native'
-import { sourceLabels } from './group'
+import { type Installed, type Repo, sourceLabels } from './group'
 
 // These methods are missing from the public types, so the call is untyped.
 const call = callNativeMethod as unknown as (
@@ -8,7 +8,7 @@ const call = callNativeMethod as unknown as (
 ) => Promise<unknown>
 
 // The bridge answers with JSON text or an object, wrapped as { result } or { error }.
-const list = (value: unknown): never[] => {
+const list = <T>(value: unknown): T[] => {
 	const parsed = typeof value === 'string' ? JSON.parse(value) : value
 	if (parsed && typeof parsed === 'object' && 'error' in parsed)
 		throw new Error(String((parsed.error as { message?: string })?.message ?? 'native error'))
@@ -16,14 +16,18 @@ const list = (value: unknown): never[] => {
 		parsed && typeof parsed === 'object' && 'result' in parsed ? parsed.result : parsed
 	if (!Array.isArray(result))
 		throw new Error(`expected a list, got ${String(JSON.stringify(value)).slice(0, 80)}`)
-	return result as never[]
+	return result
 }
 
-/** Plugin ID to the repo it was installed from, the same source the plugin's options sheet shows. */
+/** Each plugin's group (the repo it was installed from, as its options sheet shows) and manifest icon. */
 export async function loadSources() {
 	const [repos, installed] = await Promise.all([
 		call('valenced.plugins.repos.list', []),
 		call('valenced.plugins.list', []),
 	])
-	return sourceLabels(list(repos), list(installed))
+	const plugins = list<Installed>(installed)
+	return {
+		labels: sourceLabels(list<Repo>(repos), plugins),
+		icons: new Map(plugins.map(({ manifest }) => [manifest.id, manifest.icon ?? undefined])),
+	}
 }

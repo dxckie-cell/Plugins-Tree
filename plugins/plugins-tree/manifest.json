@@ -5,11 +5,18 @@
 	"description": "See your installed plugins grouped by the repository they came from.",
 	"author": "dxckie <772390964471791630> (https://github.com/dxckie-cell \"GitHub\")",
 	"icon": "ChannelListIcon",
-	"version": "1.2.1",
+	"version": "1.3.0",
 	"dependencies": {
-		"valenced.api": { "version": ">=1 <2" },
-		"discord": { "version": "*" },
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		},
+		"valenced.settings": {},
 		"valenced.settings.plugins": {}
 	},
-	"dist": { "script": "index.js" }
+	"dist": {
+		"script": "index.js"
+	}
 }

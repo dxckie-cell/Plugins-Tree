@@ -11,6 +11,15 @@ export const BUILTIN = 'Built-in'
 const byText = (a: string, b: string) =>
 	a.localeCompare(b, undefined, { sensitivity: 'base' })
 
+/** Keeps entries whose name, description, id or repo contains the query. */
+export function filterEntries(entries: Entry[], query: string): Entry[] {
+	const q = query.trim().toLowerCase()
+	if (!q) return entries
+	return entries.filter(({ id, name, description, repo }) =>
+		[id, name, description, repo].some(text => text.toLowerCase().includes(q)),
+	)
+}
+
 /** Repos A-Z, each with their plugins A-Z. */
 export function groupByRepo(entries: Entry[]): [repo: string, plugins: Entry[]][] {
 	const groups = new Map<string, Entry[]>()
@@ -32,14 +41,14 @@ const host = (url: string) =>
 		.replace(/\/index\.json\/*$/i, '')
 		.replace(/\/+$/, '')
 
-interface Repo {
+export interface Repo {
 	url: string
 	name: string | null
 }
 
-interface Installed {
+export interface Installed {
 	internal?: boolean
-	manifest: { id: string }
+	manifest: { id: string; icon?: string | null }
 	source?: { repo: string | null } | null
 }
 

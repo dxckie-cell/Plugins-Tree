@@ -1,6 +1,6 @@
 // Run with: bun plugins/plugins-tree/js/group.test.ts
 import assert from 'node:assert/strict'
-import { groupByRepo, sourceLabels } from './group'
+import { filterEntries, groupByRepo, sourceLabels } from './group'
 
 const e = (id: string, name: string, repo: string) => ({
 	id,
@@ -25,6 +25,12 @@ assert.deepEqual(
 	],
 )
 assert.deepEqual(groupByRepo([]), [])
+
+const shown = (query: string) => filterEntries(tree.flatMap(([, list]) => list), query).map(p => p.id)
+assert.deepEqual(shown('  '), ['4', '3', '2', '1'])
+assert.deepEqual(shown('ALPHA'), ['2'])
+assert.deepEqual(shown('valenced'), ['2', '1'])
+assert.deepEqual(shown('nothing'), [])
 
 const labels = sourceLabels(
 	[

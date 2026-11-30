@@ -2,12 +2,13 @@ import * as components from '@valenced/components'
 import { Design } from '@valenced/discord/design'
 import { useEffect, useRef, useState } from 'react'
 import { ScrollView, View } from 'react-native'
-import { BUILTIN, type Entry, groupByRepo } from './group'
+import { BUILTIN, type Entry, filterEntries, groupByRepo } from './group'
 import { loadSources } from './native'
 import { state } from './state'
 import type { PluginApi } from '@valenced/plugins/types'
 
 type Match = Parameters<PluginApi['pluginSettings']['claimPlugins']>[0]
+type Sources = Awaited<ReturnType<typeof loadSources>>
 
 /**
  * Valenced has no public list of installed plugins, but the Plugins page calls `match`
@@ -16,42 +17,70 @@ type Match = Parameters<PluginApi['pluginSettings']['claimPlugins']>[0]
  */
 export default function Tree() {
 	const { Page } = components
-	const { Stack, TableRow, TableRowGroup } = Design
+	const { Stack, Text, TextInput, TableRow, TableRowGroup } = Design
 	const { pluginSettings } = state
 	const found = useRef(new Map<string, Omit<Entry, 'repo'>>())
-	const [repoNames, setRepoNames] = useState<Map<string, string>>()
+	const [sources, setSources] = useState<Sources>()
 	const [failed, setFailed] = useState<string>()
+	const [query, setQuery] = useState('')
+	const [open, setOpen] = useState<Set<string>>(new Set())
 	const [, rerender] = useState(0)
 
 	// `match` runs during render, so the list is ready right after mount; the timer covers late runs.
 	useEffect(() => {
 		rerender(1)
 		const timer = setTimeout(() => rerender(2), 500)
-		loadSources().then(setRepoNames, e => setFailed(String(e?.message ?? e)))
+		loadSources().then(setSources, e => setFailed(String(e?.message ?? e)))
 		return () => clearTimeout(timer)
 	}, [])
 
 	if (!pluginSettings) return null
+	const { PluginsPage, components: settingsComponents, showPluginOptionsSheet } = pluginSettings
 
 	const collect: Match = ({ id, name, description }) => {
 		found.current.set(id, { id, name, description })
 		return false
 	}
-	const loading = !repoNames && !failed
-	const tree = groupByRepo(
-		(loading ? [] : [...found.current.values()]).map(plugin => ({
-			...plugin,
-			repo: repoNames?.get(plugin.id) ?? BUILTIN,
-		})),
-	)
+	const loading = !sources && !failed
+	const entries = (loading ? [] : [...found.current.values()]).map(plugin => ({
+		...plugin,
+		repo: sources?.labels.get(plugin.id) ?? BUILTIN,
+	}))
+	const searching = query.trim() !== ''
+	const tree = groupByRepo(filterEntries(entries, query))
+	const toggle = (repo: string) =>
+		setOpen(prev => {
+			const next = new Set(prev)
+			if (!next.delete(repo)) next.add(repo)
+			return next
+		})
 
 	return (
 		<Page>
 			<View style={{ height: 0, overflow: 'hidden' }}>
-				<pluginSettings.PluginsPage match={collect} />
+				<PluginsPage match={collect} />
 			</View>
-			<ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
-				<Stack spacing={24}>
+			<ScrollView
+				contentContainerStyle={{ paddingBottom: 48 }}
+				keyboardShouldPersistTaps="handled"
+			>
+				<Stack spacing={16}>
+					<TableRowGroup>
+						<TextInput
+							placeholder="Search plugins or repositories"
+							value={query}
+							onChange={setQuery}
+							isClearable
+							returnKeyType="search"
+						/>
+					</TableRowGroup>
+					<View style={{ paddingHorizontal: 16 }}>
+						<Text variant="text-sm/normal" color="text-muted">
+							{loading
+								? 'Loading…'
+								: `${entries.length} plugins from ${new Set(entries.map(e => e.repo)).size} sources`}
+						</Text>
+					</View>
 					{failed && (
 						<TableRowGroup>
 							<TableRow
@@ -60,24 +89,34 @@ export default function Tree() {
 							/>
 						</TableRowGroup>
 					)}
-					{tree.length === 0 && (
+					{!loading && tree.length === 0 && (
 						<TableRowGroup>
-							<TableRow label={loading ? 'Loading…' : 'No plugins found'} />
+							<TableRow label={searching ? 'No matches' : 'No plugins found'} />
 						</TableRowGroup>
 					)}
-					{tree.map(([repo, plugins]) => (
-						<TableRowGroup key={repo} title={`${repo} (${plugins.length})`}>
-							{plugins.map(plugin => (
+					{tree.map(([repo, plugins]) => {
+						const expanded = searching || open.has(repo)
+						return (
+							<TableRowGroup key={repo}>
 								<TableRow
-									key={plugin.id}
-									label={plugin.name}
-									subLabel={plugin.description}
-									arrow
-									onPress={() => pluginSettings.showPluginOptionsSheet(plugin.id)}
+									label={`${expanded ? '▾' : '▸'}  ${repo}`}
+									subLabel={`${plugins.length} plugin${plugins.length === 1 ? '' : 's'}`}
+									onPress={() => toggle(repo)}
 								/>
-							))}
-						</TableRowGroup>
-					))}
+								{expanded &&
+									plugins.map(plugin => (
+										<TableRow
+											key={plugin.id}
+											icon={<settingsComponents.PluginIcon icon={sources?.icons.get(plugin.id)} />}
+											label={plugin.name}
+											subLabel={plugin.description}
+											arrow
+											onPress={() => showPluginOptionsSheet(plugin.id)}
+										/>
+									))}
+							</TableRowGroup>
+						)
+					})}
 				</Stack>
 			</ScrollView>
 		</Page>
