@@ -25,7 +25,12 @@ export function groupByRepo(entries: Entry[]): [repo: string, plugins: Entry[]][
 		.sort((a, b) => byText(a[0], b[0]))
 }
 
-const host = (url: string) => url.replace(/^\w+:\/\//, '').replace(/\/+$/, '')
+// Trailing slashes and /index.json differ between a plugin's source and the repo list.
+const host = (url: string) =>
+	url
+		.replace(/^\w+:\/\//, '')
+		.replace(/\/index\.json\/*$/i, '')
+		.replace(/\/+$/, '')
 
 interface Repo {
 	url: string
@@ -33,26 +38,27 @@ interface Repo {
 }
 
 interface Installed {
+	internal?: boolean
 	manifest: { id: string }
 	source?: { repo: string | null } | null
 }
 
 /**
  * Plugin ID to the group it belongs in, from where each plugin was installed.
- * Repos sharing a name get their host added; plugins missing from the map are built in.
+ * Repos sharing a name get their host added.
  */
 export function sourceLabels(repos: Repo[], installed: Installed[]): Map<string, string> {
 	const label = (url: string) => {
-		const name = repos.find(repo => repo.url === url)?.name
+		const name = repos.find(repo => host(repo.url) === host(url))?.name
 		if (!name) return host(url)
 		return repos.filter(repo => repo.name === name).length > 1
 			? `${name} (${host(url)})`
 			: name
 	}
 	return new Map(
-		installed.map(({ manifest, source }) => [
+		installed.map(({ internal, manifest, source }) => [
 			manifest.id,
-			source?.repo ? label(source.repo) : SIDELOADED,
+			internal ? BUILTIN : source?.repo ? label(source.repo) : SIDELOADED,
 		]),
 	)
 }
