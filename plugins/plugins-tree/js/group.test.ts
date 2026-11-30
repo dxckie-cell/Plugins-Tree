@@ -1,6 +1,6 @@
 // Run with: bun plugins/plugins-tree/js/group.test.ts
 import assert from 'node:assert/strict'
-import { groupByRepo, namesById } from './group'
+import { groupByRepo, sourceLabels } from './group'
 
 const e = (id: string, name: string, repo: string) => ({
 	id,
@@ -26,12 +26,30 @@ assert.deepEqual(
 )
 assert.deepEqual(groupByRepo([]), [])
 
-const names = namesById(
+const labels = sourceLabels(
 	[
-		{ name: 'First', url: 'https://a.example' },
-		{ name: null, url: 'https://b.example' },
+		{ url: 'https://a.example/', name: 'Valenced Plugins' },
+		{ url: 'https://b.example', name: 'Valenced Plugins' },
+		{ url: 'https://c.example', name: 'Solo' },
+		{ url: 'https://d.example', name: null },
 	],
-	[[{ id: 'x' }], [{ id: 'x' }, { id: 'y' }]],
+	[
+		{ manifest: { id: 'a' }, source: { repo: 'https://a.example/' } },
+		{ manifest: { id: 'b' }, source: { repo: 'https://b.example' } },
+		{ manifest: { id: 'c' }, source: { repo: 'https://c.example' } },
+		{ manifest: { id: 'd' }, source: { repo: 'https://d.example' } },
+		{ manifest: { id: 'e' }, source: { repo: 'https://gone.example/x/' } },
+		{ manifest: { id: 'f' }, source: { repo: null } },
+		{ manifest: { id: 'g' } },
+	],
 )
-assert.deepEqual([...names], [['x', 'First'], ['y', 'https://b.example']])
+assert.deepEqual(Object.fromEntries(labels), {
+	a: 'Valenced Plugins (a.example)',
+	b: 'Valenced Plugins (b.example)',
+	c: 'Solo',
+	d: 'd.example',
+	e: 'gone.example/x',
+	f: 'Sideloaded',
+	g: 'Sideloaded',
+})
 console.log('group.test passed')

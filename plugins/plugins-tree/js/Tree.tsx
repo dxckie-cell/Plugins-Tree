@@ -2,8 +2,8 @@ import * as components from '@valenced/components'
 import { Design } from '@valenced/discord/design'
 import { useEffect, useRef, useState } from 'react'
 import { ScrollView, View } from 'react-native'
-import { type Entry, SIDELOADED, groupByRepo } from './group'
-import { loadRepoNames } from './native'
+import { BUILTIN, type Entry, groupByRepo } from './group'
+import { loadSources } from './native'
 import { state } from './state'
 import type { PluginApi } from '@valenced/plugins/types'
 
@@ -27,7 +27,7 @@ export default function Tree() {
 	useEffect(() => {
 		rerender(1)
 		const timer = setTimeout(() => rerender(2), 500)
-		loadRepoNames().then(setRepoNames, e => setFailed(String(e?.message ?? e)))
+		loadSources().then(setRepoNames, e => setFailed(String(e?.message ?? e)))
 		return () => clearTimeout(timer)
 	}, [])
 
@@ -37,10 +37,11 @@ export default function Tree() {
 		found.current.set(id, { id, name, description })
 		return false
 	}
+	const loading = !repoNames && !failed
 	const tree = groupByRepo(
-		[...found.current.values()].map(plugin => ({
+		(loading ? [] : [...found.current.values()]).map(plugin => ({
 			...plugin,
-			repo: repoNames?.get(plugin.id) ?? SIDELOADED,
+			repo: repoNames?.get(plugin.id) ?? BUILTIN,
 		})),
 	)
 
@@ -55,13 +56,13 @@ export default function Tree() {
 						<TableRowGroup>
 							<TableRow
 								label="Couldn't read repositories"
-								subLabel={`${failed} (plugins are listed under Sideloaded)`}
+								subLabel={`${failed} (plugins are listed under Built-in)`}
 							/>
 						</TableRowGroup>
 					)}
 					{tree.length === 0 && (
 						<TableRowGroup>
-							<TableRow label="No plugins found" />
+							<TableRow label={loading ? 'Loading…' : 'No plugins found'} />
 						</TableRowGroup>
 					)}
 					{tree.map(([repo, plugins]) => (
