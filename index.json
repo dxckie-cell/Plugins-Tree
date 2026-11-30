@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "name": "Plugins Tree",
+  "description": "Plugins Tree for Valenced: your installed plugins, grouped by developer.",
+  "plugins": {
+    "dxckie.plugins-tree": {
+      "name": "Plugins Tree",
+      "description": "See your installed plugins grouped by the developer who made them.",
+      "author": "dxckie <772390964471791630> (https://github.com/dxckie-cell \"GitHub\")",
+      "icon": "ChannelListIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://dxckie-cell.github.io/Plugins-Tree/pool/dxckie.plugins-tree@1.0.0.zip",
+          "sha256": "ca7a11a5bad2cc7ec9829799486d499b66c258585820385c7c05c6fea9edf5cb",
+          "size": 1317,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.settings.plugins": {}
+          }
+        }
+      }
+    }
+  }
+}
